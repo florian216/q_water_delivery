@@ -3,6 +3,7 @@ Pipeline :
     1) Pré-traitement : construction des provinces (capitale + population).
        + tracé du graphe des régions (plots/regions_<n>.svg).
     2) Formulation QUBO du problème de distribution d'eau.
+    3) Résolution du QUBO par QAOA (comparée à la solution exacte).
 """
 
 from pathlib import Path
@@ -11,9 +12,11 @@ import numpy as np
 
 from plot_graphs import plot
 from src.pre_treatment import provinces
+from src.quantum.qaoa import solve_qaoa
 from src.qubo_formulation import REGION_EDGES, gen_w, water_qubo
 
 S = 3  # nombre de sources actives (S_max)
+P = 3  # profondeur (reps) de la QAOA
 ROOT = Path(__file__).resolve().parent
 OUTPUT_DIR = ROOT / "qubos"
 PLOTS_DIR = ROOT / "plots"
@@ -42,9 +45,15 @@ def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     out = OUTPUT_DIR / f"qubo_regions_S{S}.txt"
     np.savetxt(out, Q)
-    print(f"\nQUBO sauvegardé dans {out}")
+    print(f"\nQUBO sauvegardé dans {out}\n")
 
-    return Q, const
+    # 3) QAOA
+    exact, result = solve_qaoa(Q, const, P)
+    print(f"Exact : x = {exact.x.astype(int)}, E = {exact.fval:.4f}")
+    print(f"QAOA  : x = {result.x.astype(int)}, E = {result.fval:.4f}")
+    print(f"Régions choisies : {np.flatnonzero(result.x).tolist()}")
+
+    return Q, const, result
 
 
 if __name__ == "__main__":

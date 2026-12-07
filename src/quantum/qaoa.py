@@ -1,16 +1,9 @@
-import sys
-from pathlib import Path
-
 import numpy as np
 from qiskit.primitives import StatevectorSampler
 from qiskit_optimization import QuadraticProgram
 from qiskit_optimization.algorithms import MinimumEigenOptimizer
 from qiskit_optimization.minimum_eigensolvers import QAOA, NumPyMinimumEigensolver
 from qiskit_optimization.optimizers import COBYLA
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from pre_treatment import provinces
-from qubo_formulation import REGION_EDGES, gen_w, water_qubo
 
 
 def to_quadratic_program(Q, const):
@@ -21,7 +14,23 @@ def to_quadratic_program(Q, const):
     return qp
 
 
+def solve_qaoa(Q, const, p=3, maxiter=300):
+    """Résout le QUBO par diagonalisation exacte (référence) puis par QAOA."""
+    qp = to_quadratic_program(Q, const)
+    exact = MinimumEigenOptimizer(NumPyMinimumEigensolver()).solve(qp)
+    qaoa = QAOA(sampler=StatevectorSampler(), optimizer=COBYLA(maxiter=maxiter), reps=p)
+    result = MinimumEigenOptimizer(qaoa).solve(qp)
+    return exact, result
+
+
 if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from pre_treatment import provinces
+    from qubo_formulation import REGION_EDGES, gen_w, water_qubo
+
     df = provinces()
     S = 3
     p = 3
@@ -33,14 +42,7 @@ if __name__ == "__main__":
     print(f"QUBO Q ({Q.shape[0]}x{Q.shape[1]}), S={S}, mu={Q[0, 1]:.3f} :\n{Q}\n")
     print(f"Constante : {const:.3f}\n")
 
-    qp = to_quadratic_program(Q, const)
-
-    # Référence classique (diagonalisation exacte)
-    exact = MinimumEigenOptimizer(NumPyMinimumEigensolver()).solve(qp)
+    exact, result = solve_qaoa(Q, const, p)
     print(f"Exact : x = {exact.x.astype(int)}, E = {exact.fval:.4f}")
-
-    # QAOA
-    qaoa = QAOA(sampler=StatevectorSampler(), optimizer=COBYLA(maxiter=300), reps=p)
-    result = MinimumEigenOptimizer(qaoa).solve(qp)
     print(f"QAOA  : x = {result.x.astype(int)}, E = {result.fval:.4f}")
     print(f"Régions choisies : {np.flatnonzero(result.x).tolist()}")
