@@ -53,8 +53,6 @@ def main():
     print(f"QAOA  : x = {result.x.astype(int)}, E = {result.fval:.4f}")
     print(f"Régions choisies : {np.flatnonzero(result.x).tolist()}")
 
-    return Q, const, result
-
 
 if __name__ == "__main__":
     main()
