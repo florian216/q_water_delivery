@@ -12,7 +12,7 @@ import numpy as np
 
 from plot_graphs import plot
 from src.pre_treatment import provinces
-from src.quantum.qaoa import solve_qaoa
+from src.quantum.qaoa import create_qaoa, run_qaoa, solve_exact
 from src.qubo_formulation import REGION_EDGES, gen_w, water_qubo
 
 S = 3  # nombre de sources actives (S_max)
@@ -48,10 +48,13 @@ def main():
     print(f"\nQUBO sauvegardé dans {out}\n")
 
     # 3) QAOA
-    exact, result = solve_qaoa(Q, const, P)
+    qp, circuit = create_qaoa(Q, const, P)
+    print(circuit)
+    exact = solve_exact(qp)
+    result = run_qaoa(Q, const, circuit, shots=1024, seed=42)
     print(f"Exact : x = {exact.x.astype(int)}, E = {exact.fval:.4f}")
-    print(f"QAOA  : x = {result.x.astype(int)}, E = {result.fval:.4f}")
-    print(f"Régions choisies : {np.flatnonzero(result.x).tolist()}")
+    print(f"QAOA  : x = {result['x']}, E = {result['fval']:.4f}")
+    print(f"Régions choisies : {np.flatnonzero(result['x']).tolist()}")
 
 
 if __name__ == "__main__":
